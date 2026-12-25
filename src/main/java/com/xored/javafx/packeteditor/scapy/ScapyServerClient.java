@@ -62,8 +62,15 @@ public class ScapyServerClient {
     }
 
     public void connect(String scapyUrl, Integer timeout) {
+        if (zmqContext != null) {
+            closeConnection();
+        }
         zmqContext = ZMQ.context(ZMQ_THREADS);
         zmqSocket = createSocket();
+        // If the optional Scapy server is offline, a version request can
+        // remain queued forever and block Context.term() on the UI thread.
+        zmqSocket.setLinger(0);
+        zmqSocket.setSendTimeOut(timeout);
         zmqSocket.setReceiveTimeOut(timeout);
         
         connectionUrl = scapyUrl;
